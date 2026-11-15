@@ -13,3 +13,14 @@
 - [ ] Publish r2 with migration steps for existing projects in `CHANGELOG.md`.
 
 One worthwhile prevention rule is enough for r2; it does not need to be a large release.
+
+## When shadcn fixes the "use client" bug
+
+With `"rsc": false`, shadcn strips `"use client"` from only every other installed file
+([shadcn-ui/ui#12381](https://github.com/shadcn-ui/ui/issues/12381), fix PRs #12383 and #11918).
+Nothing breaks meanwhile: `kit check` ignores that line. The GitHub account is subscribed to the issue; its
+closing is the signal.
+
+- [ ] Confirm the fix is in a released `shadcn` version.
+- [ ] Publish a revision whose step reinstalls each vendored item, one item per `shadcn add --overwrite` so leading comments can be checked ([#9206](https://github.com/shadcn-ui/ui/issues/9206)), which removes the leftover `"use client"` lines.
+- [ ] Remove the workaround in `bin/kit.mjs`: the one-dry-run-per-item batching in `checkVendored` and the `"use client"` filter in `differsFromUpstream`, then verify `kit check` still passes in every project.

@@ -136,8 +136,8 @@ function checkVendored(root) {
     return true;
   }
 
-  // Registry items get one dry run each: listed together with others, shadcn sometimes compares a
-  // file without its "use client" line and reports drift that isn't there.
+  // Registry items get one dry run each: with rsc false, shadcn strips "use client" from only every
+  // other file and reports drift that isn't there (shadcn-ui/ui#12381, see TODO.md).
   console.log(`Comparing ${stock.length + registryItems.length} items with upstream...`);
   const batches = [...(stock.length ? [stock] : []), ...registryItems.map((item) => [item])];
   const output = batches.map((batch) => {
@@ -176,8 +176,8 @@ function registryNamespaces(root) {
 }
 
 /**
- * Whether a file the dry run reported really differs. shadcn's dry run sometimes compares a file
- * without its "use client" line, so the file's own diff must show more than that line.
+ * Whether a file the dry run reported really differs. shadcn strips "use client" from only every
+ * other file (shadcn-ui/ui#12381), so the file's own diff must show more than that line.
  */
 function differsFromUpstream(root, path) {
   const registry = registryNamespaces(root).map((namespace) => path.match(new RegExp(`components/(${namespace})/([^/]+)/`))).find(Boolean);
