@@ -20,11 +20,12 @@ const USAGE = `kit: start projects from current best practices
   kit status                list projects under $SRC with their kit revision
   kit upgrade [--mark]      show kit changes since this project's revision; --mark records the latest
   kit adopt [-t web]        start tracking an existing project at revision r0 (before kit)
+  kit stack                 the current pick for each stack dimension, and this project's revision
 
 templates: ${listTemplates().join(", ")}    latest revision: ${latestRevision()}`;
 
 const [command, ...args] = process.argv.slice(2);
-const commands = { new: create, init, check, status, upgrade, adopt };
+const commands = { new: create, init, check, status, upgrade, adopt, stack };
 if (!commands[command]) {
   console.log(USAGE);
   process.exit(command && command !== "help" ? 1 : 0);
@@ -221,6 +222,16 @@ async function adopt(args) {
   if (existsSync(join(root, ".kit.json"))) fail(".kit.json already exists");
   writeKitFile(root, { template, revision: "r0", created: today(), allowDrift: [] });
   console.log(`Tracking ${root} as ${template} r0. Run kit upgrade to see what to bring over.`);
+}
+
+/** Meant for an agent starting work: the picks, plus where this project stands if kit tracks it. */
+async function stack() {
+  console.log(readFileSync(join(KIT, "STACK.md"), "utf8").trimEnd());
+  const kit = readKitFile(resolve("."));
+  const latest = latestRevision();
+  if (!kit) return console.log(`\nNo .kit.json here. Start with kit new, kit init or kit adopt (latest: ${latest}).`);
+  const behind = revisionNumber(latest) - revisionNumber(kit.revision);
+  console.log(`\nThis project: ${kit.template} ${kit.revision}, ${behind > 0 ? `${behind} behind ${latest}. Run kit upgrade.` : "on the latest revision."}`);
 }
 
 // --- revisions

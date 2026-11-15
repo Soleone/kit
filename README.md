@@ -10,6 +10,7 @@ kit check             # vendored shadcn/@soleone files still match upstream?
 kit status            # every project under $SRC with a .kit.json, and how far behind it is
 kit upgrade           # print the CHANGELOG steps this project hasn't applied; --mark when done
 kit adopt             # start tracking an existing project at r0
+kit stack             # the current pick per stack dimension (STACK.md), for an agent starting work
 ```
 
 ## How it works
@@ -38,5 +39,7 @@ Later: `node-cli` (a `vp create vite:library` base with tsdown) and `pi-extensio
    passes `vp check` and `kit check`.
 2. Add a new `## rN (date)` entry at the top of CHANGELOG.md that says what changed and how an
    existing project adopts it.
+3. If a stack pick changed, update [STACK.md](STACK.md) too: CHANGELOG holds the steps, STACK.md the
+   current state.
 
 Shared components don't belong here; they go in the registry (Soleone/shadcn-components).
