@@ -1,11 +1,11 @@
 # TODO
 
-## r2: Turn recurring prune decisions into prevention
+## r2: Turn recurring decisions into prevention
 
-- [ ] Review real prune decisions at the next kit maintenance session.
-  - Read `decision.json` files under `$DATA/apps/pi-prune/reviews/` (default `~/data/apps/pi-prune/reviews/`). Use real accepted/rejected findings, not synthetic eval results.
-  - During normal user-requested prune reviews, record decisions using the existing prune procedure. Do not launch reviews automatically to collect evidence.
-- [ ] Find a reusable lesson from the same removal accepted in at least two distinct real increments.
+- [ ] Review real decisions at the next kit maintenance session.
+  - Read workwork's decision history (`workwork history`), plus the archived prune decisions in `decision.json` files under `$DATA/apps/pi-prune/reviews/` (default `~/data/apps/pi-prune/reviews/`). Use real accepted/rejected decisions, not synthetic eval results.
+  - Do not run work just to collect evidence.
+- [ ] Find a reusable lesson from the same change accepted, or the same proposal rejected, in at least two distinct real increments.
   - Repetition is a reason to consider a rule, not proof that it belongs everywhere.
   - If evidence is insufficient, leave this pending. Do not invent changes just to release r2.
 - [ ] Add the narrowest justified prevention: a lint rule or an instruction in `templates/web/AGENTS.kit.md`.
