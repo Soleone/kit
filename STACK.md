@@ -20,7 +20,7 @@ project behind its pick says so instead of guessing.
 | server framework | undecided | Hono is the first candidate (runs on Workers and Node); pick it when routes justify it |
 | hosting | static, free tier | Vercel and Cloudflare are both in use; not settled |
 | release | release-it with `@release-it/conventional-changelog`, asking for the bump | r6 |
-| node CLI | undecided | workwork is the first; its setup becomes the `node-cli` template |
+| node CLI | undecided | showcase is plain Node ESM JavaScript with `node --test`, tracked as `node-cli` though kit has no such template; workwork settles it |
 
 How to build within this stack (UI rules, spec, principles) is in a kit project's AGENTS.md, which
 starts from `templates/web/AGENTS.kit.md` in the kit repo.
