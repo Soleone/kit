@@ -4,6 +4,34 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r7 (2026-11-23)
+
+Dialogs keep their top edge still. A centered dialog recenters whenever its height changes, so switching tabs or revealing a field makes the whole dialog jump. Dialogs are now pinned near the top and grow downward. Lint rejects the centered `DialogContent` so new dialogs can't miss it.
+
+To apply to an existing project that uses the shadcn dialog:
+
+1. Create `src/components/variants/dialog.tsx`:
+
+   ```tsx
+   import type { ComponentProps } from "react";
+   import { cn } from "cn";
+   import { DialogContent } from "@/components/ui/dialog";
+
+   /** Dialog content pinned near the top instead of centered, so its top edge stays put while the content changes height. */
+   export function AnchoredDialogContent({ className, ...props }: ComponentProps<typeof DialogContent>) {
+     return (
+       <DialogContent
+         className={cn("top-16 max-h-[calc(100dvh-8rem)] translate-y-0 overflow-y-auto", className)}
+         {...props}
+       />
+     );
+   }
+   ```
+
+2. Replace every `DialogContent` in app code with `AnchoredDialogContent`, and drop any `max-h-*`/`overflow-y-auto` the call sites set themselves.
+3. In `vite.config.ts`, add `noCenteredDialog` next to `noBaseUi` (copy it from `templates/web/vite.config.ts`) and pass it as `paths: [noCenteredDialog]` to the top-level `no-restricted-imports` rule. The `src/components/variants/**` override keeps only `patterns: [noBaseUi]`, so the wrapper may import it.
+4. Add the dialog bullet from `templates/web/AGENTS.kit.md` to the project's agent rules.
+
 ## r6 (2026-11-05)
 
 Releases ask which part of the version to bump. Without `ignoreRecommendedBump`, `@release-it/conventional-changelog` picks the bump from the commits since the last tag (any `feat:` means minor) and releases without asking. With it, release-it asks for patch, minor or major, and the changelog is still written from the commits. Applies to any project that releases with release-it, whatever its template.
