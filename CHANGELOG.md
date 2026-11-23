@@ -6,7 +6,7 @@ Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the f
 
 ## r7 (2026-11-23)
 
-Dialogs keep their top edge still. A centered dialog recenters whenever its height changes, so switching tabs or revealing a field makes the whole dialog jump. Dialogs are now pinned near the top and grow downward. Lint rejects the centered `DialogContent` so new dialogs can't miss it.
+Dialogs keep their top, left and right edges still. A centered dialog recenters whenever its height changes, so switching tabs or revealing a field makes the whole dialog jump, and a scrollbar appearing squeezes the content sideways. Dialogs are now pinned near the top, grow downward and always keep the scrollbar's room. Lint rejects the centered `DialogContent` so new dialogs can't miss it.
 
 To apply to an existing project that uses the shadcn dialog:
 
@@ -21,12 +21,14 @@ To apply to an existing project that uses the shadcn dialog:
    export function AnchoredDialogContent({ className, ...props }: ComponentProps<typeof DialogContent>) {
      return (
        <DialogContent
-         className={cn("top-16 max-h-[calc(100dvh-8rem)] translate-y-0 overflow-y-auto", className)}
+         className={cn("top-16 max-h-[calc(100dvh-8rem)] translate-y-0 overflow-y-auto [scrollbar-gutter:stable]", className)}
          {...props}
        />
      );
    }
    ```
+
+   A dialog with tabs is better off scrolling only the active panel, so the title and tabs stay in view: make the content `flex flex-col overflow-hidden [scrollbar-gutter:auto]`, the `Tabs` `min-h-0`, and each panel `-m-1 min-h-0 overflow-y-auto p-1 [scrollbar-gutter:stable]` (the 1px of margin and padding keeps focus rings from being clipped). factory's `src/components/variants/dialog.tsx` has these as `TabbedDialogContent` and `ScrollingTabsContent`.
 
 2. Replace every `DialogContent` in app code with `AnchoredDialogContent`, and drop any `max-h-*`/`overflow-y-auto` the call sites set themselves.
 3. In `vite.config.ts`, add `noCenteredDialog` next to `noBaseUi` (copy it from `templates/web/vite.config.ts`) and pass it as `paths: [noCenteredDialog]` to the top-level `no-restricted-imports` rule. The `src/components/variants/**` override keeps only `patterns: [noBaseUi]`, so the wrapper may import it.
