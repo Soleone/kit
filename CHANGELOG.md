@@ -4,6 +4,22 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r8 (2026-11-23)
+
+The page keeps its left and right edges still. When one view scrolls and the next doesn't, the scrollbar appearing or disappearing shifts the whole layout sideways, header included. The page now always reserves the scrollbar's room.
+
+To apply to an existing project:
+
+1. Add this inside the `@layer base` block of the global stylesheet (next to the pointer cursor rule from r2):
+
+   ```css
+   html {
+     scrollbar-gutter: stable;
+   }
+   ```
+
+2. Add the scrollbar bullet from `templates/web/AGENTS.kit.md` to the project's agent rules.
+
 ## r7 (2026-11-23)
 
 Dialogs keep their top, left and right edges still. A centered dialog recenters whenever its height changes, so switching tabs or revealing a field makes the whole dialog jump, and a scrollbar appearing squeezes the content sideways. Dialogs are now pinned near the top, grow downward and always keep the scrollbar's room. Lint rejects the centered `DialogContent` so new dialogs can't miss it.
