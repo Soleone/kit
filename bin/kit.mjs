@@ -90,7 +90,7 @@ function scaffold({ dir, name, template, target, createIn }) {
   edit(
     dir,
     "src/index.css",
-    (text) => `${text}\n@layer base {\n  button:not(:disabled),\n  [role="button"]:not(:disabled) {\n    cursor: pointer;\n  }\n}\n`,
+    (text) => `${text}\n@layer base {\n  button:not(:disabled),\n  [role="button"]:not(:disabled) {\n    cursor: pointer;\n  }\n  html {\n    scrollbar-gutter: stable;\n  }\n}\n`,
   );
 
   step(`Applying the ${template} template`);
