@@ -6,9 +6,9 @@ practices each project is on. `bin/kit.mjs` is linked as `kit` from `~/.local/bi
 ```sh
 kit new my-app        # scaffold ./my-app (template: web)
 kit init              # scaffold the current empty directory, named after it
-kit check             # vendored shadcn and registry files still match upstream? no dead code (knip)?
-kit status            # every project under $SRC with a .kit.json, and how far behind it is
-kit upgrade           # print the CHANGELOG steps this project hasn't applied; --mark when done
+kit check             # spec citations, vendored registry drift, and unused code
+kit status            # every project under $SRC with a .kit.json, how far behind it is, and which have no spec
+kit upgrade           # print the CHANGELOG steps this project hasn't applied; --mark when kit check passes
 kit adopt             # start tracking an existing project at r0
 ```
 

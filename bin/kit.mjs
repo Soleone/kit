@@ -11,14 +11,17 @@ const TEMPLATES = join(KIT, "templates");
 // KIT_REGISTRY=http://localhost:3001/r/{name}.json tries unpushed registry changes.
 const REGISTRY = process.env.KIT_REGISTRY ?? "https://raw.githubusercontent.com/Soleone/shadcn-components/main/public/r/{name}.json";
 const SHADCN = ["dlx", "shadcn@latest"];
+const SLUG = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/;
+// A test cites a rule by starting its title with "slug: ", also inside test.each(...)( and test.skipIf(...)(.
+const CITATION = /(?:^|\()\s*["'`]([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+):\s/gm;
 
 const USAGE = `kit: start projects from current best practices
 
   kit new <name> [-t web]   scaffold ./<name> from a template (default: web)
   kit init [-t web]         scaffold the current empty directory, named after it
-  kit check                 vendored shadcn and registry (@soleone, @live) files match upstream; no dead code (knip)
+  kit check                 a spec whose rules tests cite; vendored shadcn and registry (@soleone, @live) files match upstream; no dead code (knip)
   kit status                list projects under $SRC with their kit revision
-  kit upgrade [--mark]      show kit changes since this project's revision; --mark records the latest
+  kit upgrade [--mark]      show kit changes since this project's revision; --mark records the latest once kit check passes
   kit adopt [-t web]        start tracking an existing project at revision r0 (before kit)
 
 templates: ${listTemplates().join(", ")}    latest revision: ${latestRevision()}`;
@@ -106,10 +109,85 @@ function scaffold({ dir, name, template, target, createIn }) {
 }
 
 function check() {
-  const root = projectRoot();
+  if (!passesChecks(projectRoot())) process.exit(1);
+}
+
+function passesChecks(root) {
+  const specOk = checkSpec(root);
   const vendoredOk = checkVendored(root);
   const deadCodeOk = checkDeadCode(root);
-  if (!vendoredOk || !deadCodeOk) process.exit(1);
+  return specOk && vendoredOk && deadCodeOk;
+}
+
+/**
+ * spec/ says what the app does as rule tables, and tests cite the rules (r1 step 9, enforced since r9).
+ * A rule is a backticked slug in the first column of a table headed "Rule", in any spec file but the
+ * README, which only explains the format. Later "Rule" columns cite rules.
+ */
+function checkSpec(root) {
+  console.log("Checking spec/ rules against the tests...");
+  if (!existsSync(join(root, "spec/README.md"))) {
+    console.log("No spec/README.md. Start from kit's templates/web/spec/ and write the app's behavior as rule tables.");
+    return false;
+  }
+  const rules = new Map();
+  const problems = [];
+  const specCitations = [];
+  for (const path of trackedFiles(root).filter((file) => file.startsWith("spec/") && file.endsWith(".md") && file !== "spec/README.md")) {
+    const { definitions, citations } = ruleTables(readFileSync(join(root, path), "utf8"));
+    for (const slug of definitions) {
+      if (rules.has(slug)) problems.push(`duplicate rule ${slug} in ${path} and ${rules.get(slug)}`);
+      else rules.set(slug, path);
+    }
+    specCitations.push(...citations.map((slug) => [slug, path]));
+  }
+  for (const [slug, path] of specCitations) if (!rules.has(slug)) problems.push(`${path} cites unknown rule ${slug}`);
+
+  const tests = trackedFiles(root).filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file));
+  const cited = new Set();
+  for (const path of tests) {
+    for (const match of readFileSync(join(root, path), "utf8").matchAll(CITATION)) {
+      if (rules.has(match[1])) cited.add(match[1]);
+      else problems.push(`${path} cites unknown rule ${match[1]}`);
+    }
+  }
+  if (rules.size === 0) problems.push("spec/ defines no rules. Write behavior as tables headed | Rule | When | Then |, one file per area.");
+  if (tests.length > 0 && cited.size === 0) problems.push(`${tests.length} test file(s), but no test cites a rule. Start each test title with the slug it proves ("area.behavior: ...").`);
+
+  for (const problem of problems) console.log(problem);
+  if (problems.length === 0) console.log(`OK: ${rules.size} spec rules, ${cited.size} cited by tests.`);
+  return problems.length === 0;
+}
+
+/** Rule definitions (the first "Rule" column) and citations (any later one) in a spec file's tables. */
+function ruleTables(text) {
+  const definitions = [];
+  const citations = [];
+  let ruleColumns = null;
+  for (const line of text.split("\n")) {
+    if (!line.trim().startsWith("|")) {
+      ruleColumns = null;
+      continue;
+    }
+    const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+    if (ruleColumns === null) {
+      ruleColumns = cells.flatMap((cell, index) => (cell === "Rule" ? [index] : []));
+      continue;
+    }
+    if (cells.every((cell) => /^:?-+:?$/.test(cell))) continue;
+    for (const index of ruleColumns) {
+      const slugs = (cells[index] ?? "").split(",").map((part) => /^`([^`]+)`$/.exec(part.trim())?.[1]).filter((slug) => slug && SLUG.test(slug));
+      (index === 0 ? definitions : citations).push(...slugs);
+    }
+  }
+  return { definitions, citations };
+}
+
+/** Files git tracks or would track, so build output and other ignored folders never count. */
+function trackedFiles(root) {
+  const result = spawnSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: root, encoding: "utf8" });
+  if (result.status !== 0) fail(`git ls-files failed in ${root}: ${result.stderr}`);
+  return result.stdout.split("\n").filter(Boolean);
 }
 
 /** Unused files, exports and dependencies, when the project has knip. */
@@ -197,7 +275,8 @@ function status() {
   for (const dir of projects) {
     const { template, revision } = readKitFile(dir);
     const behind = revisionNumber(latest) - revisionNumber(revision);
-    console.log(`${relative(src, dir).padEnd(32)} ${template.padEnd(6)} ${revision.padEnd(4)} ${behind > 0 ? `${behind} behind` : "latest"}`);
+    const spec = existsSync(join(dir, "spec/README.md")) ? "" : "   no spec";
+    console.log(`${relative(src, dir).padEnd(32)} ${template.padEnd(6)} ${revision.padEnd(4)} ${behind > 0 ? `${behind} behind` : "latest"}${spec}`);
   }
 }
 
@@ -206,6 +285,8 @@ function upgrade(args) {
   const kit = readKitFile(root) ?? fail("No .kit.json here. Use kit adopt first.");
   const latest = latestRevision();
   if (args.includes("--mark")) {
+    // A revision is only applied when its checks pass; marking it anyway is how a project skips steps.
+    if (!passesChecks(root)) fail(`kit check fails, so ${relative(process.cwd(), root) || "."} stays on ${kit.revision}. Fix what it lists, then mark again.`);
     writeKitFile(root, { ...kit, revision: latest });
     return console.log(`Marked ${relative(process.cwd(), root) || "."} as ${latest}.`);
   }

@@ -4,6 +4,20 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r9 (2026-11-25)
+
+The spec is checked, not just asked for. r1 step 9 asked for `spec/`, and projects were still marked as up to date without one; factory reached r8 with no rules at all. `kit check` now fails without `spec/README.md`, without rules, on a duplicate rule, on a test or spec citing a rule that doesn't exist, and when a project has tests but none cite a rule. `kit upgrade --mark` runs `kit check` first and refuses to mark a project that fails it. `kit status` flags projects with no spec.
+
+Rules live in area files (`spec/<area>.md`); `spec/README.md` explains the format, lists the areas and holds the glossary, and its example table isn't read as rules.
+
+To apply to an existing project:
+
+1. Without a `spec/`: copy `templates/web/spec/README.md`, then write the app's behavior as rule tables, one file per area. Recover intent from the README, the tests, plans and the agent sessions that built it, not only from the code. Start each existing test's title with the slug of the rule it proves.
+2. With rules in `spec/README.md` itself: move them into area files and link those from the README.
+3. Remove a project-local spec checker (Tasks has `scripts/check-spec-rules.mjs` in its `lint` script); `kit check` does the same job. Keep its `--uncited` listing in mind: `kit check` doesn't print uncited rules.
+4. Add the `kit check` sentence from the Spec section of `templates/web/AGENTS.kit.md` to the project's AGENTS.md.
+5. Run `kit check`, then `kit upgrade --mark`.
+
 ## r8 (2026-11-23)
 
 The page keeps its left and right edges still. When one view scrolls and the next doesn't, the scrollbar appearing or disappearing shifts the whole layout sideways, header included. The page now always reserves the scrollbar's room.
