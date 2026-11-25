@@ -10,7 +10,7 @@ export function App() {
       </header>
       <main className="flex flex-1 items-center justify-center p-4">
         <p className="text-muted-foreground">
-          Press <Kbd>T</Kbd> for themes, <Kbd>D</Kbd> to flip dark and light.
+          Press <Kbd>T</Kbd> for themes.
         </p>
       </main>
     </div>
