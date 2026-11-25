@@ -12,12 +12,18 @@ Behavior is written as rules in tables:
 | --- | --- | --- |
 | `theme.open` | `T` anywhere outside a text field | The theme picker opens |
 
-- **Rule** is a stable slug, `area.behavior`. Tests put it in their title (`test("theme.open: ...")`).
+- **Rule** is a stable slug, `area.behavior`. Tests start their title with it (`test("theme.open: ...")`), so `rg theme.open` finds the rule, the test and usually the code.
 - **When** is the situation or input. **Then** is the observable result, in plain present tense.
 - **MUST** appears only where a rule could be misread as optional.
 - A `> Why:` line follows a rule only when the reason isn't obvious.
 
-Split into files by area (`spec/home.md`, `spec/settings.md`) once this one gets long, and link them here.
+Rules live in one file per area, listed here. This README only explains the format; `kit check` reads the area files, and fails without rules, on a duplicate or unknown slug, and when there are tests but none cite a rule.
+
+## Areas
+
+| Area | Covers |
+| --- | --- |
+| [Theme](theme.md) | Picking a theme |
 
 ## Glossary
 

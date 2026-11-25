@@ -10,7 +10,7 @@ TODO: one paragraph on what this app is and who it is for.
 
 ## Spec
 
-Behavior is written as rules in tables with a stable slug, `area.behavior`. Tests start their title with the slug (`test("capture.open: ...")`), so `rg capture.open` finds the rule, the test and usually the code. When behavior changes, change its rule and the test that cites it together. The spec describes the target app; it doesn't authorize building all of it at once. Evidence, status and counts never go in the spec.
+Behavior is written as rules in tables with a stable slug, `area.behavior`. Tests start their title with the slug (`test("capture.open: ...")`), so `rg capture.open` finds the rule, the test and usually the code. When behavior changes, change its rule and the test that cites it together. The spec describes the target app; it doesn't authorize building all of it at once. Evidence, status and counts never go in the spec. `kit check` fails without rules, on a duplicate or unknown slug, and when there are tests but none cite a rule, so a new behavior's rule goes in with its first test.
 
 ## Principles
 
