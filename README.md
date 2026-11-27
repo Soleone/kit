@@ -24,6 +24,11 @@ existing project. Each project's `.kit.json` records its template and revision, 
 projects by scanning `$SRC` and there is no list to keep in sync. Upgrades are applied by an agent from
 the changelog rather than by syncing files, because projects diverge after day one.
 
+A project that isn't JS (an Unreal game, say) has no `package.json`: kit finds it by its `.kit.json`
+instead. Its tests aren't `*.test.ts` files either, so it lists their globs under `"tests"` in
+`.kit.json`, for example `["tests/scenarios/**/*.json", "Source/**/Tests/**/*.cpp"]`. There, any
+string starting with `"slug: "` cites a rule, since there's no `test(` call to anchor on.
+
 ## Templates
 
 | template | what |

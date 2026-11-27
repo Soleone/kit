@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, matchesGlob, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const KIT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,6 +14,8 @@ const SHADCN = ["dlx", "shadcn@latest"];
 const SLUG = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/;
 // A test cites a rule by starting its title with "slug: ", also inside test.each(...)( and test.skipIf(...)(.
 const CITATION = /(?:^|\()\s*["'`]([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+):\s/gm;
+// Tests outside JS (JSON scenarios, C++ test macros) have no test( to anchor on: any string starting with "slug: " cites.
+const ANY_STRING_CITATION = /["'`]([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+):\s/g;
 
 const USAGE = `kit: start projects from current best practices
 
@@ -143,10 +145,14 @@ function checkSpec(root) {
   }
   for (const [slug, path] of specCitations) if (!rules.has(slug)) problems.push(`${path} cites unknown rule ${slug}`);
 
-  const tests = trackedFiles(root).filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file));
+  // A project outside JS (a game engine, say) lists its own test globs under "tests" in .kit.json.
+  const testGlobs = readKitFile(root)?.tests;
+  const isTest = testGlobs ? (file) => testGlobs.some((glob) => matchesGlob(file, glob)) : (file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
+  const citation = testGlobs ? ANY_STRING_CITATION : CITATION;
+  const tests = trackedFiles(root).filter(isTest);
   const cited = new Set();
   for (const path of tests) {
-    for (const match of readFileSync(join(root, path), "utf8").matchAll(CITATION)) {
+    for (const match of readFileSync(join(root, path), "utf8").matchAll(citation)) {
       if (rules.has(match[1])) cited.add(match[1]);
       else problems.push(`${path} cites unknown rule ${match[1]}`);
     }
@@ -321,8 +327,8 @@ function revisionNumber(revision) {
 
 function projectRoot() {
   for (let dir = resolve("."); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, "package.json"))) return dir;
-    if (dir === dirname(dir)) fail("Not inside a project (no package.json found).");
+    if (existsSync(join(dir, "package.json")) || existsSync(join(dir, ".kit.json"))) return dir;
+    if (dir === dirname(dir)) fail("Not inside a project (no package.json or .kit.json found).");
   }
 }
 function readKitFile(dir) {
