@@ -2,6 +2,8 @@
 
 Start projects from shared best practices and see what each project needs to catch up.
 
+[Try it in your browser](https://kit.soleone.xyz)
+
 ![Kit lists a project one revision behind, checks its spec citations, then previews its upgrade](docs/media/kit-demo.webp)
 
 ## Try it

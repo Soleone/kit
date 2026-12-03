@@ -5,6 +5,7 @@
   "description": "A revision changelog guides upgrades without syncing over your work. Kit checks that tests cite spec rules, flags drift from component registries, and runs knip when configured.",
   "kind": "cli",
   "repo": "https://github.com/Soleone/kit",
+  "live": "https://kit.soleone.xyz",
   "media": {
     "motion": "docs/media/kit-demo.webp",
     "capture": "npm --prefix demo run capture"
