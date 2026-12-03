@@ -1,7 +1,30 @@
 # kit
 
-Starts new projects from Soleone's current best practices and keeps track of which revision of those
-practices each project is on. `bin/kit.mjs` is linked as `kit` from `~/.local/bin`.
+Start projects from shared best practices and see what each project needs to catch up.
+
+![Kit lists a project one revision behind, checks its spec citations, then previews its upgrade](docs/media/kit-demo.webp)
+
+## Try it
+
+From this checkout, with Node.js 22 or later:
+
+```sh
+npx --yes @soleone/showcase-terminal@0.2.0 --serve --port 4316 --out demo/dist/browser
+```
+
+Open [the local demo](http://127.0.0.1:4316/) in a recent desktop browser. Kit opens on Field Notes,
+where `kit status` finds an unapplied revision, `kit check` checks that a sample test scenario cites a
+spec rule, and `kit upgrade` previews the steps without applying them.
+
+No sign-in, keys, or access to your projects. The real Kit runs in a browser sandbox with synthetic
+files and a stand-in for Git's file listing. The demo needs internet access to load the browser
+runtime and theme; it does not run scaffolding, registry comparisons, or knip.
+
+## Use Kit on your projects
+
+With Node.js 22.5 or later, run `node /path/to/kit/bin/kit.mjs` or symlink `bin/kit.mjs` as `kit`
+on your `PATH`. Set `$SRC` to the parent directory you want `kit status` to search. Kit defaults
+it to `~/src`. Creating a web project also needs Vite+, pnpm and Git.
 
 ```sh
 kit new my-app        # scaffold ./my-app (template: web)
@@ -37,7 +60,18 @@ string starting with `"slug: "` cites a rule, since there's no `test(` call to a
 
 Later: `node-cli` (a `vp create vite:library` base with tsdown) and `pi-extension`.
 
-## Changing the kit
+## Development
+
+Run `node --test` to exercise the demo fixture against the real CLI. To re-record the browser demo,
+install [agent-browser](https://github.com/vercel-labs/agent-browser) with its browser, FFmpeg with
+libwebp, and [showcase](https://github.com/Soleone/showcase), then run:
+
+```sh
+npm --prefix demo ci
+showcase capture .
+```
+
+For changes to Kit itself:
 
 1. Change `templates/` or `bin/kit.mjs`, and run `kit new` in a scratch directory to check the result
    passes `vp check` and `kit check`.

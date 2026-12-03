@@ -1,0 +1,24 @@
+{
+  "project": "../..",
+  "skin": "https://raw.githubusercontent.com/Soleone/showcase-live-kit/main/terminal",
+  "mount": {
+    "kit": { "from": "../..", "include": ["CHANGELOG.md", "STACK.md"] },
+    "kit/bin": { "from": "../../bin", "include": ["kit.mjs"] },
+    "kit/templates/web": { "from": "../../templates/web", "include": [] },
+    "bin": { "from": "./bin", "include": ["kit", "git"] },
+    "projects/field-notes": {
+      "from": "./field-notes",
+      "include": [".kit.json", "spec", "tests"]
+    }
+  },
+  "env": {
+    "PATH": "~/bin:/usr/local/bin:/usr/bin:/bin",
+    "SRC": "~/projects"
+  },
+  "setup": ["chmod +x bin/kit bin/git"],
+  "start": "cd projects/field-notes && kit status",
+  "welcome": [
+    "Field Notes has an unapplied upgrade. Check its spec, then preview the steps."
+  ],
+  "hints": ["kit status", "kit check", "kit upgrade | head -n 7"]
+}

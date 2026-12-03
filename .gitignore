@@ -1,2 +1,3 @@
 .claude/handoffs/
 node_modules/
+/demo/dist/

@@ -1,0 +1,11 @@
+{
+  "name": "kit-demo",
+  "private": true,
+  "scripts": {
+    "capture": "node capture.mjs"
+  },
+  "devDependencies": {
+    "@soleone/showcase-capture": "0.1.0",
+    "@soleone/showcase-terminal": "0.2.0"
+  }
+}
