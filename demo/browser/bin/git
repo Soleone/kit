@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+const { readdirSync } = require("node:fs");
+const { join, relative } = require("node:path");
+
+// Kit only needs the list of fixture files. There is no Git state in the browser demo.
+if (process.argv.slice(2).join(" ") !== "ls-files -co --exclude-standard") {
+  console.error("The demo only provides git ls-files -co --exclude-standard.");
+  process.exit(1);
+}
+for (const entry of readdirSync(".", { recursive: true, withFileTypes: true })) {
+  if (entry.isFile()) console.log(relative(".", join(entry.parentPath, entry.name)));
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Soleone/showcase/main/schema/showcase.schema.json",
+  "title": "kit",
+  "pitch": "Start projects from shared best practices and see what each project needs to catch up.",
+  "description": "A revision changelog guides upgrades without syncing over your work. Kit checks that tests cite spec rules, flags drift from component registries, and runs knip when configured.",
+  "kind": "cli",
+  "repo": "https://github.com/Soleone/kit",
+  "media": {
+    "motion": "docs/media/kit-demo.webp",
+    "capture": "npm --prefix demo run capture"
+  },
+  "demo": {
+    "strategy": "browser-terminal",
+    "local": "npx --yes @soleone/showcase-terminal@0.2.0 --serve --port 4316 --out demo/dist/browser",
+    "externals": [
+      {
+        "name": "Local projects",
+        "type": "data",
+        "seam": "SRC",
+        "standIn": "simulated",
+        "note": "Kit sees only a synthetic project, not your source tree."
+      },
+      {
+        "name": "Git file listing",
+        "type": "app",
+        "seam": "git ls-files on PATH",
+        "standIn": "simulated",
+        "note": "A stand-in lists sample files; no Git repository is mounted."
+      },
+      {
+        "name": "Upstream tooling",
+        "type": "service",
+        "seam": "No vendored components or knip.json in the sample project",
+        "standIn": "omitted",
+        "note": "Scaffolding, registry comparisons and knip are not part of this demo."
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "template": "web",
+  "revision": "r8",
+  "created": "2026-11-24",
+  "allowDrift": [],
+  "tests": ["tests/scenarios/*.json"]
+}

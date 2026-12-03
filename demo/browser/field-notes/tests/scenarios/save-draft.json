@@ -1,0 +1,5 @@
+{
+  "title": "drafts.site-required: keep an unnamed draft open",
+  "draft": { "site": "", "observation": "First frost on the footbridge" },
+  "expect": { "saved": false, "message": "Enter a site name." }
+}
