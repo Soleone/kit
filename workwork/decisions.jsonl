@@ -1,3 +1,4 @@
 {"id":"simplify/bin/kit.mjs","path":"bin/kit.mjs","decision":"accept","source":"pr","ref":"#2","commit":"a12a0a73f685b761f73dd0b57fc9fd2345c956c4","reason":"merged","date":"2026-11-24T05:31:18Z"}
 {"id":"docs-drift/templates/web/AGENTS.kit.md","path":"templates/web/AGENTS.kit.md","decision":"accept","source":"pr","ref":"#1","commit":"01e918b540736c410ff5d6a593abe795be08bbae","reason":"merged","date":"2026-11-24T05:31:03Z"}
 {"id":"docs-drift/README.md","path":"README.md","decision":"accept","source":"pr","ref":"#1","commit":"01e918b540736c410ff5d6a593abe795be08bbae","reason":"merged","date":"2026-11-24T05:31:03Z"}
+{"id":"docs-drift/.","play":"docs-drift","path":".","commit":"38694c5aad03c392a4804b0efc6b2878d7043e24","decision":"keep","reason":"README kit check line and template AGENTS.md vendored list predated r5/knip; fixed in PR 1","source":"agent","date":"2026-11-17T08:30:14.063Z"}
