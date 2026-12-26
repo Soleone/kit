@@ -4,6 +4,17 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r10 (2026-12-26)
+
+Releases ask one question, the version, and it comes first. Tests used to run before that question or before the commit, tag and push confirmations, so a release sat waiting for Enter after everyone had looked away. With `only-version`, picking the version is the go-ahead for the rest. Applies to any project that releases with release-it, whatever its template.
+
+To apply to an existing project:
+
+1. In `.release-it.json` (or the `release-it` key of `package.json`), add `"only-version": true` at the top level. It works the same when a script calls `release()`.
+2. Move checks from the `before:init` hook to `before:bump`. They then run after the version question and still before anything changes, so a failing test leaves the project untouched.
+3. Check that r6's `ignoreRecommendedBump` is set. Without it there is no question left at all.
+4. A project that publishes to npm needs release-it 20.2.1 or later: older versions hide npm's own two-factor prompt in this mode. release-it still asks before `npm publish`; there is no setting for that.
+
 ## r9 (2026-11-25)
 
 The spec is checked, not just asked for. r1 step 9 asked for `spec/`, and projects were still marked as up to date without one; factory reached r8 with no rules at all. `kit check` now fails without `spec/README.md`, without rules, on a duplicate rule, on a test or spec citing a rule that doesn't exist, and when a project has tests but none cite a rule. `kit upgrade --mark` runs `kit check` first and refuses to mark a project that fails it. `kit status` flags projects with no spec.
