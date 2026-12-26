@@ -31,10 +31,12 @@ it to `~/src`. Creating a web project also needs Vite+, pnpm and Git.
 ```sh
 kit new my-app        # scaffold ./my-app (template: web)
 kit init              # scaffold the current empty directory, named after it
-kit check             # spec citations, vendored registry drift, and unused code
+kit check             # spec citations, vendored registry and release file drift, and unused code
 kit status            # every project under $SRC with a .kit.json, how far behind it is, and which have no spec
 kit upgrade           # print the CHANGELOG steps this project hasn't applied; --mark when kit check passes
 kit adopt             # start tracking an existing project at r0
+kit release-setup     # give a Tauri app the release files, an update signing key and its GitHub secrets
+kit check-windows     # type-check a Tauri app's Rust code for Windows from Linux
 kit stack             # the current pick per stack dimension (STACK.md), for an agent starting work
 ```
 
@@ -49,6 +51,9 @@ A **revision** is an entry in [CHANGELOG.md](CHANGELOG.md), written as steps an 
 existing project. Each project's `.kit.json` records its template and revision, so `kit status` finds
 projects by scanning `$SRC` and there is no list to keep in sync. Upgrades are applied by an agent from
 the changelog rather than by syncing files, because projects diverge after day one.
+
+The exception is `tauri/`: the release files of the Tauri apps are the same in every app, so `kit check`
+compares them. Change them here, then copy them to the apps.
 
 A project that isn't JS (an Unreal game, say) has no `package.json`: kit finds it by its `.kit.json`
 instead. Its tests aren't `*.test.ts` files either, so it lists their globs under `"tests"` in

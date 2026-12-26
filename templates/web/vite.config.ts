@@ -33,7 +33,7 @@ export default defineConfig({
   ]),
   resolve: { alias: { "@": resolve(import.meta.dirname, "./src") } },
   staged: { "*": "vp check --fix" },
-  fmt: { ignorePatterns: vendored },
+  fmt: { ignorePatterns: ["CHANGELOG.md", ...vendored] },
   lint: {
     plugins: ["react", "typescript", "oxc", "unicorn"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }, "@shadcn/lint"],

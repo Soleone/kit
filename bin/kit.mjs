@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // kit: start projects from Soleone's current best practices and track which revision each one is on.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { randomBytes } from "node:crypto";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const KIT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATES = join(KIT, "templates");
+// Files every Tauri app that releases has byte for byte; the app's name comes from its own config.
+const RELEASE = join(KIT, "tauri");
+const RELEASE_FILES = [".release-it.json", ".github/workflows/release.yml", "scripts/release-assets.mjs", "src-tauri/tauri.release.conf.json"];
 // KIT_REGISTRY=http://localhost:3001/r/{name}.json tries unpushed registry changes.
 const REGISTRY = process.env.KIT_REGISTRY ?? "https://raw.githubusercontent.com/Soleone/shadcn-components/main/public/r/{name}.json";
 const SHADCN = ["dlx", "shadcn@latest"];
@@ -21,16 +25,18 @@ const USAGE = `kit: start projects from current best practices
 
   kit new <name> [-t web]   scaffold ./<name> from a template (default: web)
   kit init [-t web]         scaffold the current empty directory, named after it
-  kit check                 a spec whose rules tests cite; vendored shadcn and registry (@soleone, @live) files match upstream; no dead code (knip)
+  kit check                 a spec whose rules tests cite; vendored shadcn and registry (@soleone, @live) files match upstream; Tauri release files match kit's; no dead code (knip)
   kit status                list projects under $SRC with their kit revision
   kit upgrade [--mark]      show kit changes since this project's revision; --mark records the latest once kit check passes
   kit adopt [-t web]        start tracking an existing project at revision r0 (before kit)
+  kit release-setup         give a Tauri app kit's release files, an update signing key and its GitHub secrets
+  kit check-windows         type-check a Tauri app's Rust code for Windows from Linux, without building it
   kit stack                 the current pick for each stack dimension, and this project's revision
 
 templates: ${listTemplates().join(", ")}    latest revision: ${latestRevision()}`;
 
 const [command, ...args] = process.argv.slice(2);
-const commands = { new: create, init, check, status, upgrade, adopt, stack };
+const commands = { new: create, init, check, status, upgrade, adopt, stack, "release-setup": releaseSetup, "check-windows": checkWindows };
 if (!commands[command]) {
   console.log(USAGE);
   process.exit(command && command !== "help" ? 1 : 0);
@@ -118,8 +124,9 @@ function check() {
 function passesChecks(root) {
   const specOk = checkSpec(root);
   const vendoredOk = checkVendored(root);
+  const releaseOk = checkRelease(root);
   const deadCodeOk = checkDeadCode(root);
-  return specOk && vendoredOk && deadCodeOk;
+  return specOk && vendoredOk && releaseOk && deadCodeOk;
 }
 
 /**
@@ -204,6 +211,25 @@ function checkDeadCode(root) {
   const result = spawnSync("pnpm", ["exec", "knip", "--no-progress"], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
   if (result.status === 0) console.log("OK: no dead code.");
   return result.status === 0;
+}
+
+/** Tauri apps that release (r11) keep kit's release files as they are, so a fix here reaches all of them. */
+function checkRelease(root) {
+  if (!existsSync(join(root, "src-tauri/tauri.release.conf.json"))) return true;
+  console.log("\nComparing the release files with kit's...");
+  const drifted = ownedReleaseFiles(root).filter((path) => {
+    const file = join(root, path);
+    return !existsSync(file) || readFileSync(file, "utf8") !== readFileSync(join(RELEASE, path), "utf8");
+  });
+  for (const path of drifted) console.log(`DRIFT   ${path}`);
+  if (drifted.length === 0) console.log("OK: release files match kit's.");
+  else console.log(`Copy them from ${RELEASE}, or list a file this app needs its own version of under "allowDrift" in .kit.json.`);
+  return drifted.length === 0;
+}
+
+function ownedReleaseFiles(root) {
+  const allowed = readKitFile(root)?.allowDrift ?? [];
+  return RELEASE_FILES.filter((path) => !allowed.includes(path));
 }
 
 function checkVendored(root) {
@@ -311,6 +337,72 @@ function adopt(args) {
   console.log(`Tracking ${root} as ${template} r0. Run kit upgrade to see what to bring over.`);
 }
 
+/**
+ * Everything about a Tauri app's releases that isn't app code. Safe to repeat: it reuses an existing
+ * key, because installed apps only accept updates signed with the key they were built with.
+ */
+function releaseSetup() {
+  const root = projectRoot();
+  const configFile = join(root, "src-tauri/tauri.conf.json");
+  if (!existsSync(configFile)) fail("No src-tauri/tauri.conf.json here.");
+  const config = JSON.parse(readFileSync(configFile, "utf8"));
+  const repository = capture("gh", ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], root);
+
+  const secrets = join(process.env.DATA ?? join(homedir(), "data"), "secrets", basename(repository));
+  const key = join(secrets, "updater.key");
+  const passwordFile = join(secrets, "updater.password");
+  const builtWith = config.plugins?.updater?.pubkey;
+  if (!existsSync(key)) {
+    if (builtWith) fail(`tauri.conf.json has an update key, but ${key} is missing. Restore it; a new key would cut off installed apps.`);
+    step(`Creating the update signing key in ${secrets}`);
+    createSigningKey({ root, secrets, key, passwordFile, productName: config.productName });
+  }
+  const pubkey = readFileSync(`${key}.pub`, "utf8").trim();
+  if (builtWith && builtWith !== pubkey) fail(`${key}.pub isn't the key in tauri.conf.json. Installed apps only accept the one in tauri.conf.json.`);
+
+  step("Release files and updater config");
+  for (const path of ownedReleaseFiles(root)) cpSync(join(RELEASE, path), join(root, path));
+  if (!builtWith) {
+    const endpoints = [`https://github.com/${repository}/releases/latest/download/latest.json`];
+    config.plugins = { ...config.plugins, updater: { pubkey, endpoints, windows: { installMode: "passive" } } };
+    writeFileSync(configFile, `${JSON.stringify(config, null, 2)}\n`);
+  }
+
+  step(`Actions secrets of ${repository}`);
+  const setSecret = (name, file) => capture("gh", ["secret", "set", name, "--repo", repository], root, readFileSync(file, "utf8"));
+  setSecret("TAURI_SIGNING_PRIVATE_KEY", key);
+  setSecret("TAURI_SIGNING_PRIVATE_KEY_PASSWORD", passwordFile);
+  console.log(`\nDone. Back up ${secrets}, then follow r11 in kit's CHANGELOG.md for the app code.`);
+}
+
+function createSigningKey({ root, secrets, key, passwordFile, productName }) {
+  mkdirSync(secrets, { recursive: true, mode: 0o700 });
+  const password = randomBytes(36).toString("base64url");
+  capture("pnpm", ["exec", "tauri", "signer", "generate", "--ci", "--password", password, "--write-keys", key], root);
+  writeFileSync(passwordFile, password, { mode: 0o600 });
+  for (const file of [key, `${key}.pub`]) chmodSync(file, 0o600);
+  const readme = readFileSync(join(KIT, "release-secrets.md"), "utf8").replaceAll("__NAME__", productName);
+  writeFileSync(join(secrets, "README.md"), readme, { mode: 0o600 });
+}
+
+/**
+ * Clippy links nothing, so the mingw tools that build scripts call only have to leave an output file.
+ * Catches Windows compile errors before the release workflow does.
+ */
+function checkWindows() {
+  const app = join(projectRoot(), "src-tauri");
+  if (!existsSync(app)) fail("No src-tauri here.");
+  const stubs = mkdtempSync(join(tmpdir(), "kit-mingw-"));
+  for (const tool of ["gcc", "g++", "ar", "windres"]) cpSync(join(KIT, "bin/mingw-stub.sh"), join(stubs, `x86_64-w64-mingw32-${tool}`));
+  const result = spawnSync("cargo", ["clippy", "--tests", "--target", "x86_64-pc-windows-gnu"], {
+    cwd: app,
+    stdio: "inherit",
+    env: { ...process.env, PATH: `${stubs}:${process.env.PATH}` },
+  });
+  rmSync(stubs, { recursive: true });
+  if (result.status !== 0) process.exit(1);
+}
+
 /** Meant for an agent starting work: the picks, plus where this project stands if kit tracks it. */
 function stack() {
   console.log(readFileSync(join(KIT, "STACK.md"), "utf8").trimEnd());
@@ -394,6 +486,12 @@ function replaceOnce(text, search, replacement) {
 function run(cmd, args, cwd) {
   const result = spawnSync(cmd, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
   if (result.status !== 0) fail(`${cmd} ${args.join(" ")} failed in ${cwd}`);
+}
+/** Runs quietly. A failure names only the command, since its arguments can hold a password. */
+function capture(cmd, args, cwd, input = "") {
+  const result = spawnSync(cmd, args, { cwd, input, encoding: "utf8" });
+  if (result.status !== 0) fail(`${cmd} ${args[0]} ${args[1]} failed in ${cwd}:\n${result.stderr ?? result.error}`);
+  return result.stdout.trim();
 }
 function requireCommand(cmd, message) {
   if (spawnSync(cmd, ["--version"], { stdio: "ignore" }).error) fail(message);

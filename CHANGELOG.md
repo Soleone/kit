@@ -4,6 +4,22 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r11 (2026-12-26)
+
+Tauri apps release from the same files. The release setup was copied from Pluck by hand for each new app, with the name changed in every file, so a fix in one app never reached the others. The files in kit's `tauri/` folder now read the app's name from `tauri.conf.json` and the pnpm version from `package.json`, so they are the same in every app and `kit check` compares them. Applies to Tauri apps with a Windows installer that updates itself; `kit check` recognizes them by `src-tauri/tauri.release.conf.json`. The shared workflow also runs the tests, which Yap's and Perch's didn't.
+
+To apply to an existing project:
+
+1. In `.gitattributes`, add `* text=auto eol=lf`, and in `vite.config.ts` add `"CHANGELOG.md"` to `fmt.ignorePatterns`. Without them `vp check` fails on the Windows runner. New projects have both.
+2. App already releases: copy the files from kit's `tauri/` folder over its own. If it needs its own version of one (Tasks builds for more platforms), list that path under `allowDrift` in `.kit.json`.
+3. App doesn't release yet:
+   1. Run `kit release-setup`. It copies the files, creates the update signing key in `$DATA/secrets/<repo>`, writes the updater config and sets the two Actions secrets. The GitHub repo must exist, and be public for the updater to reach its releases. Ask the person to back up the secrets folder.
+   2. Add `release-it`, `@release-it/conventional-changelog` and the scripts `"release": "release-it"` and `"build:tauri": "tauri build"`. Set `"version": "../package.json"` in `tauri.conf.json` and pin pnpm in `devEngines.packageManager`.
+   3. Add `tauri-plugin-updater` and a banner that offers the update. Copy Yap's: `src/UpdateBanner.tsx`, `availableUpdate` in `src/bridge.ts`, the plugins in `src-tauri/src` and their permissions in `src-tauri/capabilities`.
+4. In AGENTS.md, say under "Releasing" that kit owns these files, and replace instructions for making mingw stubs with `kit check-windows`.
+
+Vercel demos, Android builds and sidecars stay in the app.
+
 ## r10 (2026-12-26)
 
 Releases ask one question, the version, and it comes first. Tests used to run before that question or before the commit, tag and push confirmations, so a release sat waiting for Enter after everyone had looked away. With `only-version`, picking the version is the go-ahead for the rest. Applies to any project that releases with release-it, whatever its template.
