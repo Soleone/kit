@@ -31,7 +31,7 @@ it to `~/src`. Creating a web project also needs Vite+, pnpm and Git.
 ```sh
 kit new my-app        # scaffold ./my-app (template: web)
 kit init              # scaffold the current empty directory, named after it
-kit check             # spec rules cited by tests? vendored shadcn/@soleone files match upstream? no dead code?
+kit check             # spec citations, vendored registry drift, and unused code
 kit status            # every project under $SRC with a .kit.json, how far behind it is, and which have no spec
 kit upgrade           # print the CHANGELOG steps this project hasn't applied; --mark when kit check passes
 kit adopt             # start tracking an existing project at r0
