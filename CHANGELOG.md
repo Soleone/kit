@@ -4,6 +4,15 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r12 (2026-12-28)
+
+Theme palettes actually apply. `shadcn init` writes stock neutral `:root` and `.dark` blocks into `src/index.css`, and `@soleone/theme` maps `--om-*` onto those same tokens inside `:where(:root, [data-theme])` and `:where(.dark)` at zero specificity, so the stock blocks silently won over every palette (including Gilt's `#D4AF37` accent). `kit new` / `kit init` now strips those stock blocks during scaffolding, and `kit check` fails if any non-vendored CSS overrides `theme.css` tokens in `:root` or `.dark`.
+
+To apply to an existing project:
+
+1. In `src/index.css` (or your global stylesheet), remove the stock shadcn `:root` and `.dark` blocks that define `--background`, `--primary`, `--card`, etc. Keep `@theme inline`, `@layer base`, and any app-specific custom tokens in `:root`.
+2. Run `kit check`, then `kit upgrade --mark`.
+
 ## r11 (2026-12-26)
 
 Tauri apps release from the same files. The release setup was copied from Pluck by hand for each new app, with the name changed in every file, so a fix in one app never reached the others. The files in kit's `tauri/` folder now read the app's name from `tauri.conf.json` and the pnpm version from `package.json`, so they are the same in every app and `kit check` compares them. Applies to Tauri apps with a Windows installer that updates itself; `kit check` recognizes them by `src-tauri/tauri.release.conf.json`. The shared workflow also runs the tests, which Yap's and Perch's didn't.

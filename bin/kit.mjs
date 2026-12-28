@@ -25,7 +25,7 @@ const USAGE = `kit: start projects from current best practices
 
   kit new <name> [-t web]   scaffold ./<name> from a template (default: web)
   kit init [-t web]         scaffold the current empty directory, named after it
-  kit check                 a spec whose rules tests cite; vendored shadcn and registry (@soleone, @live) files match upstream; Tauri release files match kit's; no dead code (knip)
+  kit check                 a spec whose rules tests cite; vendored shadcn and registry (@soleone, @live) files match upstream; theme tokens aren't overridden; Tauri release files match kit's; no dead code (knip)
   kit status                list projects under $SRC with their kit revision
   kit upgrade [--mark]      show kit changes since this project's revision; --mark records the latest once kit check passes
   kit adopt [-t web]        start tracking an existing project at revision r0 (before kit)
@@ -97,7 +97,9 @@ function scaffold({ dir, name, template, target, createIn }) {
     const lastImport = [...text.matchAll(/^@import .*\n/gm)].at(-1);
     if (!lastImport) fail("src/index.css has no @import lines to follow");
     const at = lastImport.index + lastImport[0].length;
-    return text.slice(0, at) + imports + text.slice(at);
+    const withImports = text.slice(0, at) + imports + text.slice(at);
+    // shadcn init writes neutral :root and .dark blocks that beat theme.css's zero-specificity :where() mappings.
+    return withImports.replace(/\n*(?::root|\.dark)\s*\{[^}]*\}\n*/g, "\n\n").replace(/\n{3,}/g, "\n\n");
   });
   edit(
     dir,
@@ -124,9 +126,10 @@ function check() {
 function passesChecks(root) {
   const specOk = checkSpec(root);
   const vendoredOk = checkVendored(root);
+  const themeOk = checkTheme(root);
   const releaseOk = checkRelease(root);
   const deadCodeOk = checkDeadCode(root);
-  return specOk && vendoredOk && releaseOk && deadCodeOk;
+  return specOk && vendoredOk && themeOk && releaseOk && deadCodeOk;
 }
 
 /**
@@ -202,6 +205,50 @@ function trackedFiles(root) {
   const result = spawnSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: root, encoding: "utf8" });
   if (result.status !== 0) fail(`git ls-files failed in ${root}: ${result.stderr}`);
   return result.stdout.split("\n").filter(Boolean);
+}
+
+/**
+ * theme.css maps --om-* onto shadcn tokens inside :where(:root, [data-theme]) and :where(.dark) at
+ * zero specificity, so a :root or .dark block in app CSS silently overrides every palette (r12).
+ */
+function checkTheme(root) {
+  const themeCss = ["src/components/soleone/theme/theme.css", "components/soleone/theme/theme.css"].find((path) => existsSync(join(root, path)));
+  if (!themeCss) return true;
+  console.log("\nChecking theme tokens...");
+  const tokens = themeCssTokens(readFileSync(join(root, themeCss), "utf8"));
+  const vendoredCss = /^(?:src\/)?components\/(?:ui|soleone|live)\//;
+  const problems = [];
+  for (const path of trackedFiles(root).filter((file) => file.endsWith(".css") && !vendoredCss.test(file))) {
+    const css = readFileSync(join(root, path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, rawSelector, body] of css.matchAll(/([^{};@]+)\{([^{}]*)\}/g)) {
+      const selectors = rawSelector.split(",").map((s) => s.trim());
+      const culprit = selectors.find((s) => !s.startsWith(":where(") && /^(?:html)?(?::root|\.dark)(?:\.dark)?$/.test(s));
+      if (!culprit) continue;
+      const overridden = [...new Set([...body.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]))].filter((name) => tokens.has(name));
+      if (overridden.length === 0) continue;
+      const sample = overridden.length > 4 ? `${overridden.slice(0, 4).join(", ")} (+${overridden.length - 4} more)` : overridden.join(", ");
+      problems.push(`${path}: ${culprit} overrides theme.css tokens: ${sample}`);
+    }
+  }
+  for (const problem of problems) console.log(problem);
+  if (problems.length === 0) {
+    console.log("OK: theme tokens aren't overridden by :root or .dark.");
+    return true;
+  }
+  console.log("theme.css maps --om-* inside :where() at zero specificity, so :root and .dark blocks clobber every palette. Remove the stock shadcn :root and .dark blocks.");
+  return false;
+}
+
+/** Semantic tokens theme.css defines inside :where() blocks (excluding internal --om-* aliases). */
+function themeCssTokens(css) {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const tokens = new Set();
+  for (const [, body] of stripped.matchAll(/:where\([^)]*\)\s*\{([^{}]*)\}/g)) {
+    for (const [, name] of body.matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+      if (!name.startsWith("--om-")) tokens.add(name);
+    }
+  }
+  return tokens;
 }
 
 /** Unused files, exports and dependencies, when the project has knip. */
