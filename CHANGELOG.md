@@ -4,6 +4,20 @@ Newest first. Each entry is written as steps an agent can apply to a project on 
 `kit upgrade` prints the entries a project hasn't applied yet; `kit upgrade --mark` records the latest.
 Projects adopted with `kit adopt` start at r0 (before kit), so r1 reads as the full checklist.
 
+## r13 (2026-12-29)
+
+Lightweight data and safety defaults are part of the kit. Good patterns were already in use across projects (loopback-only servers, `Host`/`Origin` checks, `WAL` + `busy_timeout`, `baseRev` 409 checks, constant-time token comparison), but inconsistently applied: one app had `WAL` while another didn't, one used constant-time auth while another used `===`, and browser-only stores didn't ask for persistent storage. `STACK.md` now also lists proven low-server picks alongside candidate patterns (`File System Access API`, `OPFS`, `Trystero`, zero-knowledge `#hash` sync, hibernating Durable Objects, static Range SQLite) so agents reach for cheap, safe designs before proposing a server or hosted database.
+
+To apply to an existing project:
+
+1. Copy the `## Data and safety` section from `templates/web/AGENTS.kit.md` into the project's `AGENTS.md`.
+2. Audit whichever bullets apply to this project:
+   - Localhost server: verify `127.0.0.1` bind, `Host`/`Origin` checks, and constant-time token compare.
+   - Edge/sync worker: verify constant-time secret compare, scoped `Access-Control-Allow-Origin`, body size cap, and conflict handling.
+   - SQLite: verify `WAL`, `busy_timeout`, `PRAGMA user_version` migrations, and orphan blob cleanup.
+   - Browser-only storage: call `navigator.storage.persist()` on first write and check that unsynced data can be exported.
+3. Run `kit check`, then `kit upgrade --mark`.
+
 ## r12 (2026-12-28)
 
 Theme palettes actually apply. `shadcn init` writes stock neutral `:root` and `.dark` blocks into `src/index.css`, and `@soleone/theme` maps `--om-*` onto those same tokens inside `:where(:root, [data-theme])` and `:where(.dark)` at zero specificity, so the stock blocks silently won over every palette (including Gilt's `#D4AF37` accent). `kit new` / `kit init` now strips those stock blocks during scaffolding, and `kit check` fails if any non-vendored CSS overrides `theme.css` tokens in `:root` or `.dark`.

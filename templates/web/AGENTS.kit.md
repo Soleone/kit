@@ -30,6 +30,14 @@ Behavior is written as rules in tables with a stable slug, `area.behavior`. Test
 - Themes come from `@soleone/theme`. `src/theme/config.ts` holds this app's default theme and storage key. Components use tokens only, so every theme works without knowing about them.
 - Shared components belong in the registry (Soleone/shadcn-components), not copied between apps.
 
+## Data and safety
+
+- Default to zero server and local-first storage. Run `kit stack` before introducing a server, hosted database, or sync layer.
+- Localhost servers bind `127.0.0.1`, reject foreign `Host` headers (DNS rebinding) and unexpected `Origin` headers, and compare tokens in constant time.
+- Edge/sync workers compare secrets in constant time, restrict `Access-Control-Allow-Origin` to the app's origin, cap request size, and guard writes with optimistic concurrency (`baseRev` / 409) or CRDTs.
+- SQLite databases set `PRAGMA journal_mode = WAL` and `PRAGMA busy_timeout`, migrate via `PRAGMA user_version`, and prune orphaned sidecar files.
+- Browser-only apps call `navigator.storage.persist()` on first write and offer export/import when data is unsynced.
+
 ## Before you finish
 
 Run `vp check` and `kit check` and fix every error. `kit check` includes knip: an unused file, export or dependency is a finding. Delete it rather than ignore it.
